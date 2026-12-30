@@ -1,10 +1,20 @@
 set:
-  - timer|(ping mich in) .duration.
-  - stell<e?>|start<e?> einen timer (mit namen .name.)? für|auf .duration. (mit dem namen .name.)|(genannt .name.)? ein?
+  - timer (auf|für|von|über? .duration.)
+  - ping|erinner<e?> mich in .duration.
+  - stell<e?>|start<e?>|setz<e?>|mach<e?>|erstell<e?> einen|den|ein|nen? timer (mit dem? namen .name.)? (auf|für|von|über? .duration.)? ((mit dem namen)|genannt|namens .name.)? ein|an?
+  - stell<e?>|start<e?>|setz<e?>|mach<e?>|erstell<e?> einen|den|ein|nen? .duration. timer ein|an?
+  - einen|den|ein|nen? timer (auf|für|von|über? .duration.)? stellen|starten|setzen|erstellen
 
 cancel:
-  - stop<p|pe?>|halt<e?> den|die? timer .name.? (mit dem? namen .name.)|(genannt .name.)? an?
+  - stop<p|pe?>|halt<e?>|beend<e?>|lösch<e?> den|die|alle|meine<n?>? timer ((mit dem? namen)|genannt|namens? .name.)? an? bitte?
+  - brich|brech<e?>|schalt<e?>|stell<e?>|mach<e?> den|die|alle|meine<n?>? timer ((mit dem? namen)|genannt|namens? .name.)? ab|aus bitte?
+  - den|die|alle|meine<n?>? timer ((mit dem? namen)|genannt|namens? .name.)? abbrechen|stop<p|pen?>|beenden|löschen|anhalten|ausschalten|ausmachen|abstellen|abschalten|aus
+  - stop<p|pe?>|beend<e?>|schalt<e?>|stell<e?>|mach<e?> den|das? alarm|klingeln|klingelton aus|ab?
+  - den|das? alarm|klingeln|klingelton stop<p|pen?>|beenden|ausschalten|ausmachen|abstellen|abschalten|aus
 
 query:
-  - wie lange läuft der timer .name.|(mit dem? namen .name.)|(genannt .name.)? noch
-  - wann läuft der timer .name.|(mit dem? namen .name.)|(genannt .name.)? ab
+  - wie lange läuft|geht|dauert|braucht der|mein? timer ((mit dem? namen)|genannt|namens? .name.)? noch?
+  - wie lange noch
+  - (wie viel)|wieviel zeit ist|bleibt|(habe ich)? noch? (auf dem|meinem)|(beim)|(für den) timer ((mit dem? namen)|genannt|namens? .name.)? übrig?
+  - (wie viel)|wieviel zeit hat|braucht der|mein timer ((mit dem? namen)|genannt|namens? .name.)? noch?
+  - wann läuft|ist|endet|klingelt der|mein? timer ((mit dem? namen)|genannt|namens? .name.)? ab|fertig|aus|vorbei|(zu ende)?
