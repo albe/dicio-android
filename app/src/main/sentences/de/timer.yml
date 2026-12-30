@@ -6,8 +6,8 @@ set:
   - einen|den|ein|nen? timer (auf|für|von|über? .duration.)? stellen|starten|setzen|erstellen
 
 cancel:
-  - stop<p|pe?>|halt<e?>|beend<e?>|lösch<e?> den|die|alle|meine<n?>? timer ((mit dem? namen)|genannt|namens? .name.)? an?
-  - brich|brech<e?>|schalt<e?>|stell<e?>|mach<e?> den|die|alle|meine<n?>? timer ((mit dem? namen)|genannt|namens? .name.)? ab|aus
+  - stop<p|pe?>|halt<e?>|beend<e?>|lösch<e?> den|die|alle|meine<n?>? timer ((mit dem? namen)|genannt|namens? .name.)? an? bitte?
+  - brich|brech<e?>|schalt<e?>|stell<e?>|mach<e?> den|die|alle|meine<n?>? timer ((mit dem? namen)|genannt|namens? .name.)? ab|aus bitte?
   - den|die|alle|meine<n?>? timer ((mit dem? namen)|genannt|namens? .name.)? abbrechen|stop<p|pen?>|beenden|löschen|anhalten|ausschalten|ausmachen|abstellen|abschalten|aus
   - stop<p|pe?>|beend<e?>|schalt<e?>|stell<e?>|mach<e?> den|das? alarm|klingeln|klingelton aus|ab?
   - den|das? alarm|klingeln|klingelton stop<p|pen?>|beenden|ausschalten|ausmachen|abstellen|abschalten|aus

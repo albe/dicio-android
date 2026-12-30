@@ -18,7 +18,7 @@ class GermanTimerSentencesTest : StringSpec({
     val parserFormatter = ParserFormatter(Locale.GERMAN)
 
     fun match(input: String): Timer {
-        val (score, result) = data.score(MatchHelper(parserFormatter, input))
+        val (score, result) = data.score(MatchHelper(parserFormatter, input), input)
         withClue("score of \"$input\", matched as $result") {
             score.scoreIn01Range() shouldBeGreaterThan 0.85f
         }
@@ -48,7 +48,7 @@ class GermanTimerSentencesTest : StringSpec({
         "timer abbrechen", "timer stoppen", "timer stopp", "timer aus", "den timer beenden",
         "alle timer löschen", "stoppe den timer", "stopp den timer", "halte den timer an",
         "brich den timer ab", "stell den timer aus", "mach den timer aus", "schalte den timer ab",
-        "beende den timer", "alarm aus", "stopp den alarm", "mach den alarm aus",
+        "beende den timer", "stoppe den timer bitte", "alarm aus", "stopp den alarm", "mach den alarm aus",
     ).forEach { input ->
         "cancel: $input" {
             match(input).shouldBeInstanceOf<Timer.Cancel>().name shouldBe null
