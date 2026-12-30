@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.dicio.skill.skill.SkillInfo
+import org.stypox.dicio.BuildConfig
 import org.stypox.dicio.di.LocaleManager
 import org.stypox.dicio.di.SkillContextImpl
 import org.stypox.dicio.di.SkillContextInternal
@@ -43,7 +44,7 @@ class SkillHandler @Inject constructor(
     private val skillContext: SkillContextInternal,
 ) {
     // TODO improve id handling (maybe just use an int that can point to an Android resource)
-    val allSkillInfoList = listOf(
+    val allSkillInfoList: List<SkillInfo> = listOfNotNull(
         WeatherInfo,
         SearchInfo,
         LyricsInfo,
@@ -57,7 +58,8 @@ class SkillHandler @Inject constructor(
         JokeInfo,
         ListeningInfo(dataStore),
         TranslationInfo,
-        NotifyInfo,
+        // the notification listener is only in the manifest if enabled at build time
+        NotifyInfo.takeIf { BuildConfig.NOTIFY_SKILL_ENABLED },
         FlashlightInfo,
         LocatePhoneInfo
     )
