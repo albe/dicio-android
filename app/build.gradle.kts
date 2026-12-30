@@ -25,6 +25,13 @@ plugins {
     alias(libs.plugins.dicio.unicode.cldr.plugin)
 }
 
+// Whether to include the skill that reads notifications. Disabled by default, because Google Play
+// Protect blocks sideloaded apps that declare a notification listener. Can be enabled with
+// `./gradlew assembleDebug -Pdicio.notifySkill=true` or in gradle.properties.
+val notifySkillEnabled = providers.gradleProperty("dicio.notifySkill")
+    .map { it.toBooleanStrict() }
+    .getOrElse(false)
+
 android {
     namespace = "org.stypox.dicio"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -38,6 +45,8 @@ android {
         testInstrumentationRunner = "org.stypox.dicio.CustomTestRunner"
 
         vectorDrawables.useSupportLibrary = true
+
+        buildConfigField("boolean", "NOTIFY_SKILL_ENABLED", notifySkillEnabled.toString())
 
         ndk {
             abiFilters += arrayOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
@@ -60,6 +69,15 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    if (notifySkillEnabled) {
+        // adds the notification listener service and its permission to the merged manifest
+        sourceSets {
+            for (buildType in listOf("debug", "release")) {
+                getByName(buildType).manifest.srcFile("src/notify/AndroidManifest.xml")
+            }
         }
     }
 
