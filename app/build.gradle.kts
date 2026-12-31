@@ -32,12 +32,16 @@ val notifySkillEnabled = providers.gradleProperty("dicio.notifySkill")
     .map { it.toBooleanStrict() }
     .getOrElse(false)
 
+// These are only set in CI, see .github/workflows/ci.yml
+val buildNumber = System.getenv("BUILD_NUMBER")?.toIntOrNull()
+val signingKeystore = System.getenv("SIGNING_KEYSTORE_FILE")?.takeIf { it.isNotEmpty() }
+
 android {
     namespace = "org.stypox.dicio"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "org.stypox.dicio"
+        applicationId = "io.github.albe.localassist"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 19
@@ -55,15 +59,15 @@ android {
 
     buildTypes {
         debug {
-            var normalizedGitBranch = gitBranch().replaceFirst("^[^A-Za-z]+", "").replace(Regex("[^0-9A-Za-z]+"), "")
-            applicationIdSuffix = ".$normalizedGitBranch"
-            versionNameSuffix = "-$normalizedGitBranch"
-
-            val isScreenshotTest = (project.findProperty("android.testInstrumentationRunnerArguments.class") as? String)
-                ?.contains("creenshot") == true
-            if (!isScreenshotTest) {
-                // only change the app name if we are not taking screenshots
-                resValue("string", "app_name", "Dicio-${gitBranch()}")
+            // CI builds are signed with a stable key, so that they can be installed as updates of
+            // each other. If no key is provided, the default debug key of the machine is used.
+            signingKeystore?.let { keystore ->
+                signingConfig = signingConfigs.create("ci") {
+                    storeFile = file(keystore)
+                    storePassword = System.getenv("SIGNING_KEYSTORE_PASSWORD")
+                    keyAlias = "localassist"
+                    keyPassword = System.getenv("SIGNING_KEYSTORE_PASSWORD")
+                }
             }
         }
         release {
@@ -133,6 +137,16 @@ protobuf {
 // remove when not needed anymore
 val kspKotlinRegex = "^ksp(.*)Kotlin$".toRegex()
 androidComponents {
+    // make it possible to tell apart builds, e.g. "4.2-b12-main-1a2b3c4" with version code 12
+    onVariants(selector().withBuildType("debug")) { variant ->
+        val build = buildNumber?.let { "b$it" } ?: "local"
+        val branch = gitBranch().replace(Regex("[^0-9A-Za-z]+"), "-")
+        variant.outputs.forEach { output ->
+            output.versionName.set("${android.defaultConfig.versionName}-$build-$branch-${gitCommit()}")
+            buildNumber?.let(output.versionCode::set)
+        }
+    }
+
     onVariants(selector().all()) { variant ->
         afterEvaluate {
             tasks.named(kspKotlinRegex::matches).configureEach {
@@ -236,4 +250,11 @@ configurations.configureEach {
 
 fun gitBranch(): String {
     return Git.open(rootDir).use { it.repository.branch }
+}
+
+fun gitCommit(): String {
+    // in CI for pull requests HEAD is a temporary merge commit, so the actual commit is passed here
+    val commit = System.getenv("BUILD_COMMIT")?.takeIf { it.isNotEmpty() }
+        ?: Git.open(rootDir).use { it.repository.resolve("HEAD").name }
+    return commit.take(7)
 }
