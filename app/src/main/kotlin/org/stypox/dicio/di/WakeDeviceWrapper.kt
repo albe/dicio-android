@@ -25,7 +25,9 @@ import org.stypox.dicio.settings.datastore.WakeDevice.UNRECOGNIZED
 import org.stypox.dicio.settings.datastore.WakeDevice.WAKE_DEVICE_NOTHING
 import org.stypox.dicio.settings.datastore.WakeDevice.WAKE_DEVICE_OWW
 import org.stypox.dicio.settings.datastore.WakeDevice.WAKE_DEVICE_UNSET
+import org.stypox.dicio.settings.datastore.WakeSensitivity
 import org.stypox.dicio.util.distinctUntilChangedBlockingFirst
+import org.stypox.dicio.util.toStateFlowDistinctBlockingFirst
 import javax.inject.Singleton
 
 interface WakeDeviceWrapper {
@@ -76,6 +78,11 @@ class WakeDeviceWrapperImpl(
     private val okHttpClient: OkHttpClient,
 ) : WakeDeviceWrapper {
     private val scope = CoroutineScope(Dispatchers.Default)
+
+    // must be initialized before the init block, since it is needed to build the wake device
+    private val detectionThreshold: StateFlow<Float> = dataStore.data
+        .map { getDetectionThreshold(it.wakeSensitivity) }
+        .toStateFlowDistinctBlockingFirst(scope)
 
     private var currentSetting: DataStoreWakeDevice
     private var lastFrameHadWrongSize = false
@@ -131,7 +138,7 @@ class WakeDeviceWrapperImpl(
         return when (setting) {
             UNRECOGNIZED,
             WAKE_DEVICE_UNSET,
-            WAKE_DEVICE_OWW -> OpenWakeWordDevice(appContext, okHttpClient)
+            WAKE_DEVICE_OWW -> OpenWakeWordDevice(appContext, okHttpClient, detectionThreshold)
             WAKE_DEVICE_NOTHING -> null
         }
     }
@@ -177,6 +184,16 @@ class WakeDeviceWrapperImpl(
 
     companion object {
         const val TAG: String = "WakeDeviceWrapper"
+
+        private fun getDetectionThreshold(sensitivity: WakeSensitivity): Float {
+            return when (sensitivity) {
+                WakeSensitivity.WAKE_SENSITIVITY_LOW -> 0.8f
+                WakeSensitivity.UNRECOGNIZED,
+                WakeSensitivity.WAKE_SENSITIVITY_UNSET,
+                WakeSensitivity.WAKE_SENSITIVITY_MEDIUM -> 0.5f // the default in openWakeWord
+                WakeSensitivity.WAKE_SENSITIVITY_HIGH -> 0.3f
+            }
+        }
     }
 }
 

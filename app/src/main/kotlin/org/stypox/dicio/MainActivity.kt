@@ -162,9 +162,13 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
-        // the wake word service remains active in the background,
-        // so we need to release resources that it does not need manually
-        sttInputDevice.reinitializeToReleaseResources()
+        if (WakeService.isRunning()) {
+            // the wake word service remains active in the background and keeps the STT loaded, so
+            // that it can start listening right after the wake word
+            sttInputDevice.stopListening()
+        } else {
+            sttInputDevice.reinitializeToReleaseResources()
+        }
         isCreated -= 1
         super.onDestroy()
     }

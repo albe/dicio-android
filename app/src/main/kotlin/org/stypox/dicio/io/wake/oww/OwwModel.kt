@@ -16,6 +16,11 @@ class OwwModel(
     private var accumulatedMelOutputs: Array<Array<FloatArray>> = Array(EMB_INPUT_COUNT) { arrayOf() }
     private var accumulatedEmbOutputs: Array<FloatArray> = Array(WAKE_INPUT_COUNT) { floatArrayOf() }
 
+    // The last samples of the previous frame followed by the samples of the current one. Consecutive
+    // mel windows must overlap, otherwise the audio between two frames is lost and the wake word
+    // sounds sped up to the model.
+    private val melInput = FloatArray(MEL_INPUT_COUNT)
+
     private var isClosed: Boolean = false // whether the model has just been closed
 
     init {
@@ -37,6 +42,10 @@ class OwwModel(
         }
     }
 
+    /**
+     * @param audio [FRAME_SIZE] new samples, as 16-bit PCM values converted to float **without**
+     * normalizing them to [-1, 1], since that's what openWakeWord models are trained with
+     */
     fun processFrame(audio: FloatArray): Float {
         synchronized(this) {
             if (isClosed) {
@@ -44,14 +53,17 @@ class OwwModel(
                 return 0.0f
             }
 
-            if (audio.size != MEL_INPUT_COUNT) {
+            if (audio.size != FRAME_SIZE) {
                 throw IllegalArgumentException(
-                    "OwwModel can only process audio frames of $MEL_INPUT_COUNT samples"
+                    "OwwModel can only process audio frames of $FRAME_SIZE samples"
                 )
             }
 
+            melInput.copyInto(melInput, 0, FRAME_SIZE, MEL_INPUT_COUNT)
+            audio.copyInto(melInput, MEL_CONTEXT_COUNT)
+
             val melOutput = Array(MEL_OUTPUT_COUNT) { FloatArray(MEL_FEATURE_SIZE) }
-            melInterpreter.run(arrayOf(audio), arrayOf(arrayOf(melOutput)))
+            melInterpreter.run(arrayOf(melInput), arrayOf(arrayOf(melOutput)))
             for (i in 0..<EMB_INPUT_COUNT) {
                 accumulatedMelOutputs[i] = if (i < EMB_INPUT_COUNT - MEL_OUTPUT_COUNT) {
                     accumulatedMelOutputs[i + MEL_OUTPUT_COUNT]
@@ -99,7 +111,10 @@ class OwwModel(
 
     companion object {
         // mel model shape is [1,x] -> [1,1,floor((x-512)/160)+1,32]
-        const val MEL_INPUT_COUNT = 512 + 160 * 4 // chosen by us, 1152 samples @ 16kHz = 72ms
+        // same values as in the streaming implementation of openWakeWord (AudioFeatures in utils.py)
+        const val FRAME_SIZE = 160 * 8 // 1280 new samples @ 16kHz = 80ms
+        const val MEL_CONTEXT_COUNT = 160 * 3 // samples from the previous frame
+        const val MEL_INPUT_COUNT = MEL_CONTEXT_COUNT + FRAME_SIZE
         const val MEL_OUTPUT_COUNT = (MEL_INPUT_COUNT - 512) / 160 + 1 // formula obtained empirically
         const val MEL_FEATURE_SIZE = 32 // also the size of features received by the emb model
 

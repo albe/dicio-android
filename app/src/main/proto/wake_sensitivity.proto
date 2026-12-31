@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+option java_package = "org.stypox.dicio.settings.datastore";
+option java_multiple_files = true;
+
+enum WakeSensitivity {
+  WAKE_SENSITIVITY_UNSET = 0;
+  WAKE_SENSITIVITY_LOW = 1;
+  WAKE_SENSITIVITY_MEDIUM = 2;
+  WAKE_SENSITIVITY_HIGH = 3;
+}

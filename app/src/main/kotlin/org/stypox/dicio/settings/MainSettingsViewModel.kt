@@ -18,6 +18,7 @@ import org.stypox.dicio.settings.datastore.SttPlaySound
 import org.stypox.dicio.settings.datastore.Theme
 import org.stypox.dicio.settings.datastore.UserSettings
 import org.stypox.dicio.settings.datastore.WakeDevice
+import org.stypox.dicio.settings.datastore.WakeSensitivity
 import org.stypox.dicio.util.toStateFlowDistinctBlockingFirst
 import javax.inject.Inject
 
@@ -67,6 +68,8 @@ class MainSettingsViewModel @Inject constructor(
         updateData { it.setInputDevice(value) }
     fun setWakeDevice(value: WakeDevice) =
         updateData { it.setWakeDevice(value) }
+    fun setWakeSensitivity(value: WakeSensitivity) =
+        updateData { it.setWakeSensitivity(value) }
     fun setSpeechOutputDevice(value: SpeechOutputDevice) =
         updateData { it.setSpeechOutputDevice(value) }
     fun setSttPlaySound(value: SttPlaySound) =

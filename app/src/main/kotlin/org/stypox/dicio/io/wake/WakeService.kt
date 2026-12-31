@@ -10,13 +10,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Build
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -54,15 +55,6 @@ class WakeService : Service() {
     lateinit var sttInputDevice: SttInputDeviceWrapper
     @Inject
     lateinit var wakeDevice: WakeDeviceWrapper
-
-    private val handler = Handler(Looper.getMainLooper())
-    private val releaseSttResourcesRunnable = Runnable {
-        if (MainActivity.isCreated <= 0) {
-            // if the main activity is neither visible nor in the background,
-            // then unload the STT after a while because it would be using resources uselessly
-            sttInputDevice.reinitializeToReleaseResources()
-        }
-    }
 
     private lateinit var notificationManager: NotificationManager
 
@@ -116,6 +108,10 @@ class WakeService : Service() {
             }
         }
 
+        // Load the STT in advance and keep it loaded as long as this service is running. Loading it
+        // only after the wake word takes a while, and what the user says meanwhile would be lost.
+        sttInputDevice.tryLoad(null)
+
         scope.launch {
             try {
                 listenForWakeWord()
@@ -132,6 +128,10 @@ class WakeService : Service() {
         listening.set(false)
         job.cancel()
         wakeDevice.reinitializeToReleaseResources()
+        if (MainActivity.isCreated <= 0) {
+            // the main activity is neither visible nor in the background, so nobody needs the STT
+            sttInputDevice.reinitializeToReleaseResources()
+        }
         super.onDestroy()
     }
 
@@ -223,6 +223,7 @@ class WakeService : Service() {
 
     private fun onWakeWordDetected() {
         Log.d(TAG, "Wake word detected")
+        vibrate()
 
         val intent = Intent(this, MainActivity::class.java)
         intent.setAction(ACTION_WAKE_WORD)
@@ -231,10 +232,6 @@ class WakeService : Service() {
         // Start listening and pass STT events to the skill evaluator.
         // Note that this works even if the MainActivity is opened later!
         sttInputDevice.tryLoad(skillEvaluator::processInputEvent)
-
-        // Unload the STT after a while because it would be using RAM uselessly
-        handler.removeCallbacks(releaseSttResourcesRunnable)
-        handler.postDelayed(releaseSttResourcesRunnable, RELEASE_STT_RESOURCES_MILLIS)
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || MainActivity.isInForeground > 0) {
             // start the activity directly on versions prior to Android 10,
@@ -273,6 +270,28 @@ class WakeService : Service() {
 
             notificationManager.cancel(TRIGGERED_NOTIFICATION_ID)
             notificationManager.notify(TRIGGERED_NOTIFICATION_ID, notification)
+        }
+    }
+
+    /**
+     * Gives immediate feedback that the wake word was detected, even if sounds are muted.
+     */
+    private fun vibrate() {
+        val vibrator = getSystemService(this, Vibrator::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(
+                VibrationEffect.createOneShot(
+                    WAKE_WORD_VIBRATION_MILLIS,
+                    VibrationEffect.DEFAULT_AMPLITUDE,
+                ),
+                // vibrations without such a usage may be ignored if the app is in the background
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .build(),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(WAKE_WORD_VIBRATION_MILLIS)
         }
     }
 
@@ -366,6 +385,6 @@ class WakeService : Service() {
         private const val WAKE_WORD_BACKOFF_MILLIS = 4000L
         private const val ACTION_STOP_WAKE_SERVICE =
             "org.stypox.dicio.io.wake.WakeService.ACTION_STOP"
-        private const val RELEASE_STT_RESOURCES_MILLIS = 1000L * 60 * 5 // 5 minutes
+        private const val WAKE_WORD_VIBRATION_MILLIS = 100L
     }
 }
