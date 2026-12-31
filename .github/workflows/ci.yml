@@ -59,6 +59,9 @@ jobs:
             echo "::warning::SIGNING_KEYSTORE_BASE64 is not set, the APK can't be installed as an update"
           fi
 
+      - name: Determine build timestamp
+        run: echo "BUILD_TIMESTAMP=$(TZ=Europe/Berlin date +%Y%m%d-%H%M)" >> "$GITHUB_ENV"
+
       - name: Build debug APK and run jvm tests
         env:
           BUILD_NUMBER: ${{ github.run_number }}
@@ -67,10 +70,10 @@ jobs:
         run: ./gradlew assembleDebug lintDebug testDebugUnitTest --stacktrace
 
       - name: Name APK after the build number
-        run: mv app/build/outputs/apk/debug/app-debug.apk "LocalAssist-b${{ github.run_number }}.apk"
+        run: mv app/build/outputs/apk/debug/app-debug.apk "LocalAssist-b${{ github.run_number }}-$BUILD_TIMESTAMP.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: LocalAssist-b${{ github.run_number }}
+          name: LocalAssist-b${{ github.run_number }}-${{ env.BUILD_TIMESTAMP }}
           path: LocalAssist-b*.apk

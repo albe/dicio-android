@@ -34,6 +34,7 @@ val notifySkillEnabled = providers.gradleProperty("dicio.notifySkill")
 
 // These are only set in CI, see .github/workflows/ci.yml
 val buildNumber = System.getenv("BUILD_NUMBER")?.toIntOrNull()
+val buildTimestamp = System.getenv("BUILD_TIMESTAMP")?.takeIf { it.isNotEmpty() } // YYYYMMDD-HHmm
 val signingKeystore = System.getenv("SIGNING_KEYSTORE_FILE")?.takeIf { it.isNotEmpty() }
 
 android {
@@ -137,9 +138,10 @@ protobuf {
 // remove when not needed anymore
 val kspKotlinRegex = "^ksp(.*)Kotlin$".toRegex()
 androidComponents {
-    // make it possible to tell apart builds, e.g. "4.2-b12-main-1a2b3c4" with version code 12
+    // make it possible to tell apart builds, e.g. "4.2-b12-20261231-1230-main-1a2b3c4" with version code 12
     onVariants(selector().withBuildType("debug")) { variant ->
-        val build = buildNumber?.let { "b$it" } ?: "local"
+        val build = listOfNotNull(buildNumber?.let { "b$it" } ?: "local", buildTimestamp)
+            .joinToString("-")
         val branch = gitBranch().replace(Regex("[^0-9A-Za-z]+"), "-")
         variant.outputs.forEach { output ->
             output.versionName.set("${android.defaultConfig.versionName}-$build-$branch-${gitCommit()}")
