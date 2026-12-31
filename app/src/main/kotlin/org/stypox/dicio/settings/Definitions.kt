@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.SpeakerPhone
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.stypox.dicio.R
@@ -30,6 +31,7 @@ import org.stypox.dicio.settings.datastore.SpeechOutputDevice
 import org.stypox.dicio.settings.datastore.SttPlaySound
 import org.stypox.dicio.settings.datastore.Theme
 import org.stypox.dicio.settings.datastore.WakeDevice
+import org.stypox.dicio.settings.datastore.WakeSensitivity
 import org.stypox.dicio.settings.ui.BooleanSetting
 import org.stypox.dicio.settings.ui.IntSetting
 import org.stypox.dicio.settings.ui.ListSetting
@@ -143,6 +145,27 @@ fun wakeDevice() = ListSetting(
             name = stringResource(R.string.pref_wake_method_disabled),
         )
     )
+)
+
+@Composable
+fun wakeSensitivity() = ListSetting(
+    title = stringResource(R.string.pref_wake_sensitivity),
+    icon = Icons.Default.Tune,
+    description = stringResource(R.string.pref_wake_sensitivity_summary),
+    possibleValues = listOf(
+        ListSetting.Value(
+            value = WakeSensitivity.WAKE_SENSITIVITY_LOW,
+            name = stringResource(R.string.pref_wake_sensitivity_low),
+        ),
+        ListSetting.Value(
+            value = WakeSensitivity.WAKE_SENSITIVITY_MEDIUM,
+            name = stringResource(R.string.pref_wake_sensitivity_medium),
+        ),
+        ListSetting.Value(
+            value = WakeSensitivity.WAKE_SENSITIVITY_HIGH,
+            name = stringResource(R.string.pref_wake_sensitivity_high),
+        ),
+    ),
 )
 
 @Composable

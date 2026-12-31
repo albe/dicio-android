@@ -23,6 +23,7 @@ import java.io.IOException
 class OpenWakeWordDevice(
     @param:ApplicationContext private val appContext: Context,
     private val okHttpClient: OkHttpClient,
+    private val detectionThreshold: StateFlow<Float>,
 ) : WakeDevice {
     private val _state: MutableStateFlow<WakeState>
     override val state: StateFlow<WakeState>
@@ -39,7 +40,7 @@ class OpenWakeWordDevice(
         if (userWakeFileExists) listOf(melFile, embFile)
         else listOf(melFile, embFile, wakeFile)
 
-    private val audio = FloatArray(OwwModel.MEL_INPUT_COUNT)
+    private val audio = FloatArray(OwwModel.FRAME_SIZE)
     private var model: OwwModel? = null
 
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -77,9 +78,9 @@ class OpenWakeWordDevice(
     }
 
     override fun processFrame(audio16bitPcm: ShortArray): Boolean {
-        if (audio16bitPcm.size != OwwModel.MEL_INPUT_COUNT) {
+        if (audio16bitPcm.size != OwwModel.FRAME_SIZE) {
             throw IllegalArgumentException(
-                "OwwModel can only process audio frames of ${OwwModel.MEL_INPUT_COUNT} samples"
+                "OwwModel can only process audio frames of ${OwwModel.FRAME_SIZE} samples"
             )
         }
 
@@ -103,15 +104,15 @@ class OpenWakeWordDevice(
             }
         }
 
-        for (i in 0..<OwwModel.MEL_INPUT_COUNT) {
-            audio[i] = audio16bitPcm[i].toFloat() / 32768.0f
+        for (i in 0..<OwwModel.FRAME_SIZE) {
+            audio[i] = audio16bitPcm[i].toFloat() // do not normalize, see OwwModel.processFrame
         }
 
-        return model!!.processFrame(audio) > 0.8f
+        return model!!.processFrame(audio) > detectionThreshold.value
     }
 
     override fun frameSize(): Int {
-        return OwwModel.MEL_INPUT_COUNT
+        return OwwModel.FRAME_SIZE
     }
 
     override fun isOccupyingResources(): Boolean = model != null

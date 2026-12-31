@@ -40,6 +40,7 @@ import org.stypox.dicio.settings.datastore.SttPlaySound
 import org.stypox.dicio.settings.datastore.Theme
 import org.stypox.dicio.settings.datastore.UserSettingsModule.Companion.newDataStoreForPreviews
 import org.stypox.dicio.settings.datastore.WakeDevice
+import org.stypox.dicio.settings.datastore.WakeSensitivity
 import org.stypox.dicio.settings.ui.SettingsCategoryTitle
 import org.stypox.dicio.settings.ui.SettingsItem
 import org.stypox.dicio.ui.theme.AppTheme
@@ -146,6 +147,17 @@ private fun MainSettingsScreen(
         }
         if (wakeDevice == WakeDevice.WAKE_DEVICE_OWW) {
             /* OpenWakeWord-specific settings */
+            item {
+                wakeSensitivity().Render(
+                    when (val wakeSensitivity = settings.wakeSensitivity) {
+                        WakeSensitivity.UNRECOGNIZED,
+                        WakeSensitivity.WAKE_SENSITIVITY_UNSET ->
+                            WakeSensitivity.WAKE_SENSITIVITY_MEDIUM
+                        else -> wakeSensitivity
+                    },
+                    viewModel::setWakeSensitivity,
+                )
+            }
             item {
                 val isHeyDicio by viewModel.isHeyDicio.collectAsState(true)
                 if (isHeyDicio) {
